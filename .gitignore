@@ -1,4 +1,4 @@
 .vscode/
-.Datasets
-.data/
-.__pycache__/
+Datasets
+data/
+__pycache__/
