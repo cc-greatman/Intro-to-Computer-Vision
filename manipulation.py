@@ -78,5 +78,10 @@ print("Matrix mult operation: ", mm_operator, "\n",
       "Matrix mult method: ", mm_method)
 
 tensor_mean = my_tensor.mean()
-print(tensor_mean)
+
+# Getting the mean across columns of a tensor
+# 1 - rows & 0 - columns
+cols_mean = my_tensor.mean(dim=[0])
+
+print(cols_mean)
 
