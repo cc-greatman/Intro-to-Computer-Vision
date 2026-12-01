@@ -83,9 +83,3 @@ tensor_mean = my_tensor.mean()
 # 1 - rows & 0 - columns
 cols_mean = my_tensor.mean(dim=[0])
 
-# Defining path for the images
-antelope_path = os.path.join("data", "train_features", "ZJ002533.jpg")
-
-image_pil = Image.open(antelope_path)
-image_pil.show()
-
