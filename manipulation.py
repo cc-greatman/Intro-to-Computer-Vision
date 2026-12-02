@@ -1,14 +1,4 @@
-import os
-import sys
-
-import matplotlib
-import matplotlib.pyplot as plt
-import pandas as pd
-import PIL
-import torch
-import torchvision
-from PIL import Image
-from torchvision import transforms
+from utils import *
 
 # It's a good idea to print out version numbers for the libraries including python
 # so anyone that want to review the work can do so
@@ -80,6 +70,7 @@ print("Matrix mult operation: ", mm_operator, "\n",
 tensor_mean = my_tensor.mean()
 
 # Getting the mean across columns of a tensor
-# 1 - rows & 0 - columns
+# 0 - rows & 1 - columns
+# The dim argument actually reduces the diemnsions(removes or skips the dimension)
 cols_mean = my_tensor.mean(dim=[0])
 
