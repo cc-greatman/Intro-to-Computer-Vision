@@ -24,3 +24,14 @@ from tqdm.notebook import tqdm
 from tqdm.version import __version__ as tqdm__version__
 
 torch.backends.cudnn.deterministic = True
+
+# Defining filepath for training
+data_dir = os.path.join("data", "data_multiclass")
+train_dir = os.path.join(data_dir, "train")
+
+# Custom class for connverting images
+class ConvertToRGB:
+    def __call__(self, img):
+        if img.mode != "RGB":
+            img = img.convert("RGB")
+        return img

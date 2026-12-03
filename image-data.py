@@ -1,9 +1,5 @@
 from utils import *
 
-# Defining the filepath for training
-data_dir = os.path.join("data", "data_multiclass")
-train_dir = os.path.join(data_dir, "train")
-
 # Creating a list of dir inside the train dir
 class_subdirectories = os.listdir(train_dir)
 
