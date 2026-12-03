@@ -87,5 +87,107 @@ val_counts = class_counts(val_data)
 # Now we use the dataloader to prep the dataset for training
 # Also we define a batch size
 batch_size = 32
+
+# We use the dataloader to prep the dataset for training
+# When we use the dataloader to prep the dataset for training, we only shuffle the training dataset, not the validation dataset. 
+# This is because we want to keep the validation dataset consistent for evaluation purposes.
+# The DataLoader object for the training dataset that makes it easy to iterate over batches
 train_loader = DataLoader(train_data, batch_size=batch_size, shuffle=True, generator=g)
-val_loader = DataLoader(val_data, batch_size=batch_size, shuffle=True, generator=g)
+val_loader = DataLoader(val_data, batch_size=batch_size, shuffle=False, generator=g)
+
+# Now we prepare the image for training. We flatten the images and prep for training
+# First we use the DataLoader objects to confirm iterability of the images
+data_iter = iter(train_data)
+images, labels = next(data_iter)
+
+# Flatten the images here so the model can process the image for training as it can't do so in a 3D state
+flatten = nn.Flatten()
+tensor_flatten = flatten(images)
+
+# Here we use the image size from the transformer
+width = 224
+height = 224
+
+model = nn.Sequential(
+    nn.Flatten(), # Flatten all images before traing
+    nn.Linear(3 * height * width, 512), # Input layer
+    nn.ReLU(), # Activation layer
+    nn.Linear(512, 128), # Second hidden layer
+    nn.ReLU()
+)
+
+# Defining the last layer
+output_layer = nn.Linear(128, 2)
+model.append(output_layer)
+
+# Also since GPU run and train models quickly, change the tensor device to GPU
+model.to(device)
+
+# Using the summary function to get a good look at the internals of our model
+# summary(model, input_size=(batch_size, 3, height, width))
+
+# Setting the loss function to be used for the model
+loss_fn = nn.CrossEntropyLoss()
+
+# Setting the optimizer to be used for updating weights
+optimizer = optim.Adam(model.parameters(), lr=0.001)
+
+def train_epoch(model, data_loader, loss_fn, optimizer, machine=device):
+    training_loss = 0.0 # Initializing the training loss variable
+
+    model.train() # Set the model to training mode
+
+
+    # The tqdm function that is wrapped around the data_loader will give us a progress bar that 
+    # fills up as we process the data
+    for inputs, targets in tqdm(data_loader, desc="Training", leave=False):
+            # Set the gradients to zero
+            optimizer.zero_grad()
+
+            # Unpack images (X) and labels (Y) and attache those to the tensors
+            # of their devices
+            inputs = inputs.to(machine)
+            targets = targets.to(machine)
+
+            # Making a forward pass to obtain logits in order to enable loss calculation
+            outputs = model(inputs)
+            loss = loss_fn(outputs, targets) 
+
+            # Calculating the gradient from the loss and update the weights to continue training
+            loss.backward()
+            optimizer.step()
+
+            # Incrementing the loss size for each respective batch
+            training_loss += loss.item() * inputs.size(0)
+
+    # Calculate the training loss for the epoch
+    return training_loss / len(data_loader.dataset)
+
+loss_value = train_epoch(model, train_loader, loss_fn, optimizer, device)
+
+def predictions(model, data_loader, machine=device):
+    # Store all predictions in this tensor
+    all_probs = torch.tensor([]).to(machine)
+
+    # Setting the model to prediction mode
+    # This is the opposite of the train mode we set for the model in the train function
+    model.eval()
+
+    # Since the model is not training, there's no need for gradient calculation.
+    # Disabling gradient calculation
+    with torch.no_grad():
+
+        # Iterate over the batches in the dataloader and make a forward pass
+        for inputs, targets in tqdm(data_loader, desc="Predicting", leave=False):
+            inputs = inputs.to(device)
+            outputs = model(inputs)
+
+            # The model produces logits, then the softmax function is used to convert the logits to 
+            # probabilities and is then appended to the tensor 'all_probs'
+            probs = F.softmax(outputs)
+            all_probs = torch.cat((all_probs, probs), dim=0)
+            
+    return
+
+# Running the function/predicition on the val dataset
+proabilities_val = predictions(model, val_loader, device)
