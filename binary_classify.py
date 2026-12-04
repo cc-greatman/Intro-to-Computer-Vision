@@ -186,8 +186,80 @@ def predictions(model, data_loader, machine=device):
             # probabilities and is then appended to the tensor 'all_probs'
             probs = F.softmax(outputs)
             all_probs = torch.cat((all_probs, probs), dim=0)
-            
-    return
+    
+    return all_probs
 
-# Running the function/predicition on the val dataset
-proabilities_val = predictions(model, val_loader, device)
+# Running the function/predicition on the val dataset and make a prediction for
+# each row on the dataset
+probabilities_val = predictions(model, val_loader, device)
+
+# To make a prediction from these probabilities, 
+# Predict the class with the highest probability for each row. 
+# This can be done with the torch.argmax function
+predicition_val = torch.argmax(probabilities_val, dim=1)
+
+# Comparing the training set predictions to the actual class labels.
+# The torch.eg function will help with that
+targets_val = torch.cat([labels for _, labels in val_loader]).to(device) 
+is_correct_val = torch.eq(predicition_val, targets_val)
+target_correct_val = torch.sum(is_correct_val).item()
+total_accuracy = target_correct_val / len(val_loader.dataset)
+
+print(f"Total accuracy is : {total_accuracy}")
+
+# It's more efficient to do this calculation batch by batch. It's best that code is wrapped into a function. 
+# The 'score' function, below, does just that. It's very similar to the prediction function, but instead of 
+# gathering all the predictions, it just calculates the number of correct predictions in each batch. 
+# It also calculates the loss function over the whole batch. We'll use this to compare the loss 
+# function value on the training set and the validation set, to understand if there's any overfitting.
+def score(model, data_loader, loss_fn, machine=device):
+
+    # Intiliaze total loss and total predictions
+    total_loss = 0
+    total_correct = 0
+
+    # Set the model to prediction mode
+    model.eval()
+
+    # Disabling gradient caluculation
+    with torch.no_grad():
+
+        for inputs, targets in tqdm(data_loader, desc="Training", leave=False):
+            inputs = inputs.to(machine)
+            targets = targets.to(machine)
+
+            # Passing the data through to the model
+            outputs = model(inputs)
+
+            # Calculatiing the loss
+            # Note, since there are no gradients, we skip the backward pass
+            loss = loss_fn(outputs, targets)
+            total_loss += loss.data.item() * inputs.size(0)
+
+            correct = torch.eq(torch.argmax(outputs, dim=1), targets)
+            total_correct += torch.sum(correct).item()
+
+    return total_loss / len(data_loader.dataset), total_correct / len(data_loader.dataset)
+
+# This loop will run over a number of epochs, calling the train_epoch function and the score function, 
+# and printing out some diagnostic information so we can see how the training is going.
+
+def train(model, optimizer, train_loader, val_loader, loss_fn, epochs=20, machine=device):
+
+    # Defiing the training loop
+    for epoch in range(1, epochs + 1):
+
+        # Training the model first
+        training_loss = train_epoch(model, train_loader, loss_fn, optimizer, machine)
+
+        # Run the predictions and validations
+        val_loss, val_accuracy = score(model, val_loader, loss_fn, machine)
+
+        print(
+            f"For epoch {epoch}: Loss = {training_loss:.3f}\n" \
+            f"Validation Loss = {val_loss:.3f} & Validation accuracy = {val_accuracy:.3f}"
+        )
+
+train(model, optimizer, train_loader, val_loader, loss_fn, 5, device)
+
+# We can also save models
