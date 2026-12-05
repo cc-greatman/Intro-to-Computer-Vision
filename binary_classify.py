@@ -28,12 +28,12 @@ print(f"\nUsing {device} device\n")
 
 # Since we are doing a binary classification, we are determining if the 
 # images are blanks or hogs
-labels = ['blank', 'hog']
+label = ["blank", "hog"]
 
 # Defining the image path for the hog and blank images
-hog_path = os.path.join(train_dir, labels[1])
+hog_path = os.path.join(train_dir, label[1])
 hog_images = os.listdir(hog_path)
-blank_path = os.path.join(train_dir, labels[0])
+blank_path = os.path.join(train_dir, label[0])
 blank_images = os.listdir(blank_path)
 
 # Displaying an image path to better understand what images we are using
@@ -262,4 +262,18 @@ def train(model, optimizer, train_loader, val_loader, loss_fn, epochs=20, machin
 
 train(model, optimizer, train_loader, val_loader, loss_fn, 5, device)
 
-# We can also save models
+# Trying out the model on a life image
+test_image = Image.open(os.path.join(train_dir, "hog", "ZJ000072.jpg"))
+test_image = transform(test_image).to(device)
+test_image = torch.unsqueeze(test_image, 0)
+
+model.eval()
+prediction = F.softmax(model(test_image), dim=1)
+prediction = prediction.argmax()
+print(label[prediction])
+
+# Saving the full model to avoid retraining anytime we want to use it
+torch.save(model, os.path.join("model", "shallownet"))
+
+# Loading the model for later
+# new_model = torch.load(os.path.join("model", "shallownet"))
