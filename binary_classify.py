@@ -277,3 +277,18 @@ torch.save(model, os.path.join("model", "shallownet"))
 
 # Loading the model for later
 # new_model = torch.load(os.path.join("model", "shallownet"))
+
+# We can either save the entire model using save or just the parameters using state_dict. 
+# Using the latter is normally preferable, as it allows you to reuse parameters even if the 
+# model's structure changes 
+# torch.save(model.state_dict(), os.path.join("model", "shallownet"))
+# new_model = nn.Sequential(
+#     nn.Flatten(),
+#     nn.Linear(3 * height * width, 512),
+#     nn.ReLU(),
+#     nn.Linear(512, 128),
+#     nn.ReLU(),
+#     nn.Linear(128, 2),
+# )
+# model_state_dict = torch.load(os.path.join("model", "shallownet"))
+# new_model.load_state_dict(model_state_dict)
